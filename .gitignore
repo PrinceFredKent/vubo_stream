@@ -1,0 +1,13 @@
+# Sensitive config files
+config/config.php
+config/google_config.php
+
+# Large video files
+assets/videos/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
