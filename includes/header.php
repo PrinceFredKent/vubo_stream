@@ -100,7 +100,7 @@ $is_admin_page = strpos($_SERVER['PHP_SELF'], '/admin/') !== false;
                             </div>
                         <?php endif; ?>
                         
-                        <a href="<?php echo SITE_URL; ?>/select_profile.php" class="dropdown-item">Switch Profile</a>
+                        <a href="<?php echo SITE_URL; ?>/select_profile.php?switch=1" class="dropdown-item">Switch Profile</a>
                         <a href="<?php echo SITE_URL; ?>/profile.php" class="dropdown-item">My List</a>
                         <a href="<?php echo SITE_URL; ?>/subscription.php" class="dropdown-item">Subscription</a>
                         <a href="<?php echo SITE_URL; ?>/logout.php" class="dropdown-item">Logout</a>

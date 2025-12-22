@@ -9,8 +9,34 @@ if (!$user->isLoggedIn()) {
     exit;
 }
 $userId = $user->getCurrentUserId();
+
 // Get all profiles for this user
 $profiles = $user->getUserProfiles($userId);
+
+// Auto-skip "Who's Watching" for single-profile users (Standard/Free Trial)
+// Only skip if not explicitly trying to switch (via ?switch=1)
+$isSwitching = isset($_GET['switch']) && $_GET['switch'] == '1';
+
+if (!$isSwitching && count($profiles) === 1) {
+    // Check if user is limited to 1 profile (Standard or Trial)
+    // canAddProfile returns true if they can add MORE (limit > current)
+    // We want to skip if their limit is 1
+    require_once 'classes/Subscription.php';
+    $sub = new Subscription();
+    $userSub = $sub->getUserSubscription($userId);
+    $limit = ($userSub && isset($userSub['max_devices'])) ? $userSub['max_devices'] : 1;
+
+    if ($limit === 1) {
+        $profile = $profiles[0];
+        $_SESSION['profile_id'] = $profile['id'];
+        $_SESSION['profile_name'] = $profile['name'];
+        $_SESSION['profile_avatar'] = $profile['avatar'];
+        $_SESSION['is_kid'] = $profile['is_kid'];
+        
+        header('Location: ' . SITE_URL);
+        exit;
+    }
+}
 // Handle profile creation
 $error = '';
 $success = '';
