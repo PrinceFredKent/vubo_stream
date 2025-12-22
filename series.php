@@ -9,22 +9,33 @@ $seriesClass = new Series();
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $perPage = 24;
 $offset = ($page - 1) * $perPage;
-// Get filter parameters
+// Filter parameters
 $genre = isset($_GET['genre']) ? $_GET['genre'] : '';
+$vjFilter = isset($_GET['vj']) ? $_GET['vj'] : '';
+$sortBy = 'newest';
+
 // Get series based on filters
 if ($genre) {
-    $series = $seriesClass->getSeriesByGenre($genre, $perPage, $offset);
-    $totalSeries = $seriesClass->countSeriesByGenre($genre);
+    $series = $seriesClass->getSeriesByGenre($genre, $perPage, $offset, $sortBy, $vjFilter);
+    $totalSeries = $seriesClass->countSeriesByGenre($genre, $vjFilter);
     $pageTitle = htmlspecialchars($genre) . ' Series';
 } else {
-    $series = $seriesClass->getAllSeries($perPage, $offset);
-    $totalSeries = $seriesClass->countAllSeries();
+    $series = $seriesClass->getAllSeries($perPage, $offset, null, null, $vjFilter, $sortBy);
+    $totalSeries = $seriesClass->countAllSeries($vjFilter);
     $pageTitle = 'All Series';
 }
+
+// If filtering by VJ, update page title
+if ($vjFilter) {
+    $pageTitle .= ' by ' . htmlspecialchars($vjFilter);
+}
+
 // Calculate total pages
 $totalPages = ceil($totalSeries / $perPage);
-// Get all genres for filter
+
+// Get all genres and VJs for filter
 $allGenres = $seriesClass->getAllGenres();
+$allVJs = $seriesClass->getAllVJs();
 // Get user favorites if logged in
 $userFavorites = [];
 if ($user->isLoggedIn()) {
@@ -47,19 +58,42 @@ if ($user->isLoggedIn()) {
     
     <div class="browse-page mt-page">
         <div class="container">
-            <div class="browse-header">
-                <h1 class="page-title"><?php echo $pageTitle; ?></h1>
+            <div class="browse-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <h1 class="page-title" style="margin-bottom: 0;"><?php echo $pageTitle; ?></h1>
+                
+                
             </div>
+            
+            <!-- VJ Filter -->
+            <?php if (!empty($allVJs)): ?>
+            <div class="vj-filter" style="margin-bottom: 2rem;">
+                <h4 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-secondary);">Filter by VJ:</h4>
+                <div class="filter-buttons">
+                    <a href="<?php echo 'series.php?' . http_build_query(array_merge($_GET, ['vj' => ''])); ?>" 
+                       class="btn btn-sm <?php echo empty($vjFilter) ? 'btn-primary' : 'btn-secondary'; ?>">
+                        All VJs
+                    </a>
+                    <?php foreach ($allVJs as $vj): ?>
+                        <a href="<?php echo 'series.php?' . http_build_query(array_merge($_GET, ['vj' => $vj])); ?>" 
+                           class="btn btn-sm <?php echo $vjFilter === $vj ? 'btn-primary' : 'btn-secondary'; ?>">
+                            <?php echo htmlspecialchars($vj); ?>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
             
             <!-- Genre Filter -->
             <?php if (!empty($allGenres)): ?>
             <div class="genre-filter" style="margin-bottom: 2rem;">
+                <h4 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-secondary);">Filter by Genre:</h4>
                 <div class="filter-buttons">
-                    <a href="series.php" class="btn btn-sm <?php echo empty($genre) ? 'btn-primary' : 'btn-secondary'; ?>">
-                        All
+                    <a href="<?php echo 'series.php?' . http_build_query(array_merge($_GET, ['genre' => ''])); ?>" 
+                       class="btn btn-sm <?php echo empty($genre) ? 'btn-primary' : 'btn-secondary'; ?>">
+                        All Genres
                     </a>
-                    <?php foreach (array_slice($allGenres, 0, 10) as $g): ?>
-                        <a href="series.php?genre=<?php echo urlencode($g); ?>" 
+                    <?php foreach (array_slice($allGenres, 0, 15) as $g): ?>
+                        <a href="<?php echo 'series.php?' . http_build_query(array_merge($_GET, ['genre' => $g])); ?>" 
                            class="btn btn-sm <?php echo $genre === $g ? 'btn-primary' : 'btn-secondary'; ?>">
                             <?php echo htmlspecialchars($g); ?>
                         </a>
@@ -75,6 +109,14 @@ if ($user->isLoggedIn()) {
                     <div class="movie-card">
                         <?php if (!empty($s['vj'])): ?>
                             <div class="vj-badge"><?php echo htmlspecialchars($s['vj']); ?></div>
+                        <?php endif; ?>
+
+                        <?php 
+                        $createdDate = strtotime($s['created_at']);
+                        $sevenDaysAgo = strtotime('-7 days');
+                        if ($createdDate >= $sevenDaysAgo): 
+                        ?>
+                            <div class="new-badge">New</div>
                         <?php endif; ?>
                         
                         <?php if ($user->isLoggedIn()): ?>

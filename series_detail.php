@@ -53,41 +53,48 @@ if (!empty($seriesData['genre'])) {
 <body>
     <?php include 'includes/header.php'; ?>
     
-    <div class="series-detail-page mt-page">
+    <div class="series-detail-page">
         <!-- Series Hero Section -->
-        <div class="series-hero" style="background-image: linear-gradient(to top, rgba(10,10,10,1) 0%, rgba(10,10,10,0.7) 50%, rgba(10,10,10,0.9) 100%), url('<?php echo htmlspecialchars($seriesData['poster'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>');">
+        <div class="series-hero" style="background-image: url('<?= htmlspecialchars($seriesData['poster'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>');">
             <div class="container">
                 <div class="series-hero-content">
-                    <h1 class="series-title"><?php echo htmlspecialchars($seriesData['title']); ?></h1>
-                    
-                    <div class="series-meta">
-                        <span class="movie-rating">⭐ <?php echo number_format($seriesData['rating'], 1); ?></span>
-                        <span><?php echo $seriesData['release_year']; ?></span>
-                        <span><?php echo count($seasons); ?> Season<?php echo count($seasons) != 1 ? 's' : ''; ?></span>
-                        <?php if (!empty($seriesData['genre'])): ?>
-                            <span><?php echo htmlspecialchars($seriesData['genre']); ?></span>
+                    <div class="vj-info">
+                        <?php if (!empty($seriesData['vj'])): ?>
+                            <span class="vj-badge">By <?= htmlspecialchars($seriesData['vj']); ?></span>
                         <?php endif; ?>
                     </div>
                     
-                    <?php if (!empty($seriesData['vj'])): ?>
-                        <div class="vj-info">
-                            <span class="vj-badge-large">Translated by: <?php echo htmlspecialchars($seriesData['vj']); ?></span>
-                        </div>
-                    <?php endif; ?>
+                    <h1 class="series-title"><?= htmlspecialchars($seriesData['title']); ?></h1>
                     
-                    <p class="series-description"><?php echo nl2br(htmlspecialchars($seriesData['description'])); ?></p>
+                    <div class="series-meta">
+                        <span class="rating">⭐ <?= number_format($seriesData['rating'], 1); ?></span>
+                        <span class="dot">•</span>
+                        <span><?= $seriesData['release_year']; ?></span>
+                        <span class="dot">•</span>
+                        <span><?= count($seasons); ?> Season<?= count($seasons) != 1 ? 's' : ''; ?></span>
+                        <?php if (!empty($seriesData['genre'])): ?>
+                            <span class="dot">•</span>
+                            <span><?= htmlspecialchars($seriesData['genre']); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <p class="series-description"><?= nl2br(htmlspecialchars($seriesData['description'])); ?></p>
                     
                     <div class="series-actions">
-                        <?php if (!empty($seasons) && !empty($seasons[0]['episodes'])): ?>
-                            <a href="watch_episode.php?series_id=<?php echo $seriesId; ?>&season=1&episode=1" class="btn btn-primary btn-lg">
-                                ▶ Play S1 E1
+                        <?php 
+                        $firstSeason = !empty($seasons) ? $seasons[0] : null;
+                        $firstEpisode = ($firstSeason && !empty($firstSeason['episodes'])) ? $firstSeason['episodes'][0] : null;
+                        if ($firstEpisode): 
+                        ?>
+                            <a href="watch_episode.php?series_id=<?= $seriesId; ?>&season=<?= $firstSeason['season_number']; ?>&episode=<?= $firstEpisode['episode_number']; ?>" class="btn btn-primary btn-lg">
+                                ▶ Start Watching
                             </a>
                         <?php endif; ?>
                         
                         <?php if ($user->isLoggedIn()): ?>
-                            <button class="btn btn-secondary btn-lg mylist-btn-large <?php echo $isFavorite ? 'added' : ''; ?>" 
-                                    onclick="toggleMyList(event, <?php echo $seriesId; ?>, 'series')">
-                                <?php echo $isFavorite ? '✓ In My List' : '+ Add to My List'; ?>
+                            <button class="btn btn-secondary btn-lg <?= $isFavorite ? 'added' : ''; ?>" 
+                                    onclick="toggleMyList(event, <?= $seriesId; ?>, 'series')">
+                                <?= $isFavorite ? '✓ In My List' : '+ Add to My List'; ?>
                             </button>
                         <?php endif; ?>
                     </div>
@@ -96,38 +103,32 @@ if (!empty($seriesData['genre'])) {
         </div>
         
         <!-- Episodes Section -->
-        <div class="container" style="margin-top: 2rem; margin-bottom: 3rem;">
+        <div class="container container-episodes">
             <div class="episodes-section">
-                <h2>Episodes</h2>
-                
                 <?php if (!empty($seasons)): ?>
                     <?php foreach ($seasons as $season): ?>
                         <div class="season-section">
-                            <h3 class="season-title">Season <?php echo $season['season_number']; ?></h3>
+                            <h3 class="season-title">Season <?= $season['season_number']; ?></h3>
                             
                             <?php if (!empty($season['episodes'])): ?>
                                 <div class="episodes-grid">
                                     <?php foreach ($season['episodes'] as $episode): ?>
-                                        <a href="watch_episode.php?series_id=<?php echo $seriesId; ?>&season=<?php echo $season['season_number']; ?>&episode=<?php echo $episode['episode_number']; ?>" 
+                                        <a href="watch_episode.php?series_id=<?= $seriesId; ?>&season=<?= $season['season_number']; ?>&episode=<?= $episode['episode_number']; ?>" 
                                            class="episode-card">
                                             <div class="episode-thumbnail">
-                                                <img src="<?php echo htmlspecialchars($episode['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" 
-                                                     alt="Episode <?php echo $episode['episode_number']; ?>"
+                                                <img src="<?= htmlspecialchars($episode['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" 
+                                                     alt="Episode <?= $episode['episode_number']; ?>"
                                                      onerror="this.src='assets/img/placeholder.jpg'">
-                                                <div class="play-overlay">▶</div>
                                             </div>
                                             <div class="episode-info">
                                                 <h4 class="episode-title">
-                                                    <?php echo $episode['episode_number']; ?>. <?php echo htmlspecialchars($episode['title']); ?>
+                                                    <?= $episode['episode_number']; ?>. <?= htmlspecialchars($episode['title']); ?>
                                                 </h4>
                                                 <p class="episode-description">
-                                                    <?php 
-                                                    $desc = $episode['description'] ?? 'No description available.';
-                                                    echo htmlspecialchars(substr($desc, 0, 150)) . (strlen($desc) > 150 ? '...' : ''); 
-                                                    ?>
+                                                    <?= htmlspecialchars($episode['description'] ?? 'No description available.'); ?>
                                                 </p>
                                                 <?php if (!empty($episode['duration'])): ?>
-                                                    <span class="episode-duration"><?php echo $episode['duration']; ?> min</span>
+                                                    <span class="episode-duration"><?= $episode['duration']; ?> min</span>
                                                 <?php endif; ?>
                                             </div>
                                         </a>
@@ -155,33 +156,37 @@ if (!empty($seriesData['genre'])) {
         
         <!-- Related Series Section -->
         <?php if (!empty($relatedSeries)): ?>
-        <div class="container" style="margin-bottom: 3rem;">
-            <div class="movie-row">
-                <div class="movie-row-header">
-                    <h3 class="movie-row-title">More Like This</h3>
-                </div>
-                <div class="movie-row-slider">
+        <div class="container">
+            <div class="related-section">
+                <h2 class="section-title">More Like This</h2>
+                <div class="movie-grid">
                     <?php foreach ($relatedSeries as $related): ?>
-                        <div class="movie-card">
-                            <?php if (!empty($related['vj'])): ?>
-                                <div class="vj-badge"><?php echo htmlspecialchars($related['vj']); ?></div>
-                            <?php endif; ?>
-                            
-                            <div class="content-type-badge series">SERIES</div>
-                            
-                            <a href="series_detail.php?id=<?php echo $related['id']; ?>" class="movie-card-link">
-                                <img src="<?php echo htmlspecialchars($related['thumbnail'] ?? $related['poster'] ?? 'assets/img/placeholder.jpg'); ?>" 
-                                     alt="<?php echo htmlspecialchars($related['title']); ?>"
-                                     onerror="this.src='assets/img/placeholder.jpg'">
-                                <div class="movie-card-overlay">
-                                    <h4 class="movie-card-title"><?php echo htmlspecialchars($related['title']); ?></h4>
-                                    <div class="movie-card-info">
-                                        <span class="movie-rating">⭐ <?php echo number_format($related['rating'], 1); ?></span>
-                                        <span><?php echo $related['release_year']; ?></span>
-                                    </div>
+                        <a href="series_detail.php?id=<?= $related['id']; ?>" class="movie-card">
+                            <div class="card-image">
+                                <img src="<?= htmlspecialchars($related['poster'] ?? 'assets/img/placeholder.jpg'); ?>" 
+                                     alt="<?= htmlspecialchars($related['title']); ?>">
+                                
+                                <?php 
+                                $createdDate = strtotime($related['created_at']);
+                                $sevenDaysAgo = strtotime('-7 days');
+                                if ($createdDate >= $sevenDaysAgo): 
+                                ?>
+                                    <div class="new-badge">New</div>
+                                <?php endif; ?>
+
+                                <div class="card-overlay">
+                                    <div class="play-btn-circle">▶</div>
                                 </div>
-                            </a>
-                        </div>
+                            </div>
+                            <div class="card-body">
+                                <h4><?= htmlspecialchars($related['title']); ?></h4>
+                                <div class="card-meta">
+                                    <span><?= $related['release_year']; ?></span>
+                                    <span class="dot">•</span>
+                                    <span><?= number_format($related['rating'], 1); ?> ⭐</span>
+                                </div>
+                            </div>
+                        </a>
                     <?php endforeach; ?>
                 </div>
             </div>

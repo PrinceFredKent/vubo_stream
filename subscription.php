@@ -16,29 +16,15 @@ $currentSubscription = $subscriptionClass->getUserSubscription($userId);
 $isActive = $subscriptionClass->isSubscriptionActive($userId);
 // Get trial watches remaining
 $trialRemaining = $user->getTrialWatchesRemaining();
-// Define subscription plans
 $plans = [
     [
-        'id' => 'basic',
-        'name' => 'Basic Plan',
-        'price' => 10000,
-        'currency' => 'UGX',
-        'duration' => 30,
-        'features' => [
-            'Watch on 1 device',
-            'HD quality',
-            'Unlimited movies & series',
-            'Cancel anytime'
-        ]
-    ],
-    [
-        'id' => 'standard',
+        'id' => 1,
         'name' => 'Standard Plan',
         'price' => 20000,
         'currency' => 'UGX',
         'duration' => 30,
         'features' => [
-            'Watch on 2 devices',
+            'Watch on 1 device',
             'Full HD quality',
             'Unlimited movies & series',
             'Download content',
@@ -47,7 +33,7 @@ $plans = [
         'popular' => true
     ],
     [
-        'id' => 'premium',
+        'id' => 2,
         'name' => 'Premium Plan',
         'price' => 30000,
         'currency' => 'UGX',

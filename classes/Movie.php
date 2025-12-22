@@ -12,9 +12,30 @@ class Movie {
     }
     
     /**
+     * Helper to get order by clause based on sort parameter
+     */
+    private function getOrderByClause($sortBy) {
+        switch ($sortBy) {
+            case 'vj':
+                return "vj ASC, created_at DESC";
+            case 'rating':
+                return "rating DESC, created_at DESC";
+            case 'oldest':
+                return "created_at ASC";
+            case 'title':
+                return "title ASC";
+            case 'views':
+                return "views DESC";
+            case 'newest':
+            default:
+                return "created_at DESC";
+        }
+    }
+
+    /**
      * Get all movies with optional filters
      */
-    public function getAllMovies($limit = 20, $offset = 0, $genre = null, $search = null, $vj = null) {
+    public function getAllMovies($limit = 20, $offset = 0, $genre = null, $search = null, $vj = null, $sortBy = 'newest') {
         $params = [];
         $sql = "SELECT * FROM movies WHERE 1=1";
         
@@ -34,7 +55,7 @@ class Movie {
             $params[] = $vj;
         }
         
-        $sql .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+        $sql .= " ORDER BY " . $this->getOrderByClause($sortBy) . " LIMIT ? OFFSET ?";
         $params[] = $limit;
         $params[] = $offset;
         
@@ -318,51 +339,107 @@ class Movie {
     /**
      * Get translated movies (movies with VJ)
      */
-    public function getTranslatedMovies($limit = 24, $offset = 0) {
-        $sql = "SELECT * FROM movies WHERE vj IS NOT NULL AND vj != '' ORDER BY created_at DESC LIMIT ? OFFSET ?";
-        return $this->db->fetchAll($sql, [$limit, $offset]);
+    public function getTranslatedMovies($limit = 24, $offset = 0, $sortBy = 'newest', $vj = null) {
+        $params = [];
+        $sql = "SELECT * FROM movies WHERE vj IS NOT NULL AND vj != ''";
+        
+        if ($vj) {
+            $sql .= " AND vj = ?";
+            $params[] = $vj;
+        }
+        
+        $sql .= " ORDER BY " . $this->getOrderByClause($sortBy) . " LIMIT ? OFFSET ?";
+        $params[] = $limit;
+        $params[] = $offset;
+        
+        return $this->db->fetchAll($sql, $params);
     }
-    
+
     /**
-     * Count translated movies
+     * Count translated movies with optional VJ filter
      */
-    public function countTranslatedMovies() {
+    public function countTranslatedMovies($vj = null) {
         $sql = "SELECT COUNT(*) as count FROM movies WHERE vj IS NOT NULL AND vj != ''";
-        $result = $this->db->single($sql);
+        $params = [];
+        
+        if ($vj) {
+            $sql .= " AND vj = ?";
+            $params[] = $vj;
+        }
+        
+        $result = $this->db->single($sql, $params);
         return $result ? $result['count'] : 0;
     }
 
     /**
      * Get trending movies (most viewed)
      */
-    public function getTrendingMovies($limit = 10, $offset = 0) {
-        $sql = "SELECT * FROM movies ORDER BY views DESC LIMIT ? OFFSET ?";
-        return $this->db->fetchAll($sql, [$limit, $offset]);
+    public function getTrendingMovies($limit = 10, $offset = 0, $sortBy = 'views', $vj = null) {
+        $params = [];
+        $sql = "SELECT * FROM movies WHERE 1=1";
+        
+        if ($vj) {
+            $sql .= " AND vj = ?";
+            $params[] = $vj;
+        }
+        
+        $orderBy = ($sortBy === 'views') ? "views DESC" : $this->getOrderByClause($sortBy);
+        
+        $sql .= " ORDER BY $orderBy LIMIT ? OFFSET ?";
+        $params[] = $limit;
+        $params[] = $offset;
+        
+        return $this->db->fetchAll($sql, $params);
     }
 
     /**
-     * Count all movies
+     * Count all movies with optional VJ filter
      */
-    public function countAllMovies() {
+    public function countAllMovies($vj = null) {
         $sql = "SELECT COUNT(*) as count FROM movies";
-        $result = $this->db->single($sql);
+        $params = [];
+        
+        if ($vj) {
+            $sql .= " WHERE vj = ?";
+            $params[] = $vj;
+        }
+        
+        $result = $this->db->single($sql, $params);
         return $result ? $result['count'] : 0;
     }
     
     /**
      * Get movies by genre
      */
-    public function getMoviesByGenre($genre, $limit = 24, $offset = 0) {
-        $sql = "SELECT * FROM movies WHERE genre LIKE ? ORDER BY created_at DESC LIMIT ? OFFSET ?";
-        return $this->db->fetchAll($sql, ['%' . $genre . '%', $limit, $offset]);
+    public function getMoviesByGenre($genre, $limit = 24, $offset = 0, $sortBy = 'newest', $vj = null) {
+        $params = ['%' . $genre . '%'];
+        $sql = "SELECT * FROM movies WHERE genre LIKE ?";
+        
+        if ($vj) {
+            $sql .= " AND vj = ?";
+            $params[] = $vj;
+        }
+        
+        $sql .= " ORDER BY " . $this->getOrderByClause($sortBy) . " LIMIT ? OFFSET ?";
+        $params[] = $limit;
+        $params[] = $offset;
+        
+        return $this->db->fetchAll($sql, $params);
     }
     
     /**
-     * Count movies by genre
+     * Count movies by genre with optional VJ filter
      */
-    public function countMoviesByGenre($genre) {
+    public function countMoviesByGenre($genre, $vj = null) {
+        $params = ['%' . $genre . '%'];
         $sql = "SELECT COUNT(*) as count FROM movies WHERE genre LIKE ?";
-        $result = $this->db->single($sql, ['%' . $genre . '%']);
+        
+        if ($vj) {
+            $sql .= " AND vj = ?";
+            $params[] = $vj;
+        }
+        
+        $result = $this->db->single($sql, $params);
         return $result ? $result['count'] : 0;
     }
 }

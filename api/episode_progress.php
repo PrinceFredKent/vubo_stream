@@ -26,7 +26,7 @@ if (!$episodeId) {
 }
 
 $series = new Series();
-$userId = $user->getUserId();
+$userId = $user->getCurrentUserId();
 
 // Update progress
 if ($series->updateEpisodeProgress($userId, $episodeId, $progress, $completed)) {

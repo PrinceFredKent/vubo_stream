@@ -179,6 +179,14 @@ foreach ($allGenres as $genre) {
                         <?php if (!empty($item['vj'])): ?>
                             <div class="vj-badge"><?php echo htmlspecialchars($item['vj']); ?></div>
                         <?php endif; ?>
+
+                        <?php 
+                        $createdDate = strtotime($item['created_at']);
+                        $sevenDaysAgo = strtotime('-7 days');
+                        if ($createdDate >= $sevenDaysAgo): 
+                        ?>
+                            <div class="new-badge">New</div>
+                        <?php endif; ?>
                         
                         <?php if ($user->isLoggedIn()): ?>
                             <?php 
@@ -231,6 +239,14 @@ foreach ($allGenres as $genre) {
                              
                         <?php if (!empty($item['vj'])): ?>
                             <div class="vj-badge"><?php echo htmlspecialchars($item['vj']); ?></div>
+                        <?php endif; ?>
+
+                        <?php 
+                        $createdDate = strtotime($item['created_at']);
+                        $sevenDaysAgo = strtotime('-7 days');
+                        if ($createdDate >= $sevenDaysAgo): 
+                        ?>
+                            <div class="new-badge">New</div>
                         <?php endif; ?>
                         
                         <?php if ($user->isLoggedIn()): ?>

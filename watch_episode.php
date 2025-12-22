@@ -37,22 +37,16 @@ if (!$episodeData) {
 $canWatch = false;
 $message = '';
 
-if ($user->isLoggedIn()) {
-    $userId = $user->getCurrentUserId();
-    $hasSubscription = $subscriptionClass->isSubscriptionActive($userId);
-    
-    if ($hasSubscription) {
-        $canWatch = true;
-    } else {
-        $trialRemaining = $user->getTrialWatchesRemaining();
-        if ($trialRemaining > 0) {
-            $canWatch = true;
-        } else {
-            $message = 'Your free trial has ended. Please subscribe to continue watching.';
-        }
-    }
+$userId = $user->getCurrentUserId();
+
+if ($user->canWatchContent($userId)) {
+    $canWatch = true;
 } else {
-    $message = 'Please log in to watch this episode.';
+    if (!$user->isLoggedIn()) {
+        $message = 'Please log in to watch this episode.';
+    } else {
+        $message = 'Your free trial has ended. Please subscribe to continue watching.';
+    }
 }
 
 // Get all episodes in this season for navigation
@@ -79,82 +73,79 @@ foreach ($allEpisodes as $index => $ep) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($seriesData['title']); ?> - S<?php echo $seasonNumber; ?>E<?php echo $episodeNumber; ?> - <?php echo SITE_NAME; ?></title>
+    <title><?= htmlspecialchars($seriesData['title']); ?> - S<?= $seasonNumber; ?>E<?= $episodeNumber; ?> • <?= SITE_NAME; ?></title>
     <link rel="icon" type="image/png" href="assets/img/favicon.png">
-    <link rel="stylesheet" href="assets/css/style.css?v=<?php echo CSS_VERSION; ?>">
-    <link rel="stylesheet" href="assets/css/detail.css?v=<?php echo CSS_VERSION; ?>">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= CSS_VERSION; ?>">
+    <link rel="stylesheet" href="assets/css/watch.css?v=<?= CSS_VERSION; ?>">
 </head>
-<body>
+<body class="watch-body">
     <?php include 'includes/header.php'; ?>
     
-    <div class="watch-page mt-page">
+    <div class="watch-container">
         <?php if ($canWatch): ?>
             <!-- Video Player Section -->
-            <div class="video-container">
-                <video id="videoPlayer" 
-                       class="video-player" 
-                       controls 
-                       controlsList="nodownload"
-                       poster="<?php echo htmlspecialchars($episodeData['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>"
-                       data-series-id="<?php echo $seriesId; ?>"
-                       data-season="<?php echo $seasonNumber; ?>"
-                       data-episode="<?php echo $episodeNumber; ?>"
-                       data-user-id="<?php echo $user->isLoggedIn() ? $userId : 0; ?>">
-                    <source src="<?php echo htmlspecialchars($episodeData['video_url']); ?>" type="video/mp4">
-                    
-                    <?php if (!empty($episodeData['subtitle_url'])): ?>
-                        <track kind="subtitles" 
-                               src="<?php echo htmlspecialchars($episodeData['subtitle_url']); ?>" 
-                               srclang="en" 
-                               label="English" 
-                               default>
-                    <?php endif; ?>
-                    
-                    Your browser does not support the video tag.
-                </video>
+            <div class="video-player-section">
+                <div id="vuboEpisodePlayer" class="video-player-container" 
+                     data-series-id="<?= $seriesId; ?>"
+                     data-season="<?= $seasonNumber; ?>"
+                     data-episode-number="<?= $episodeNumber; ?>"
+                     data-episode-id="<?= $episodeData['id']; ?>"
+                     data-user-id="<?= $user->isLoggedIn() ? $userId : 0; ?>"
+                     data-next-episode-url="<?= $nextEpisode ? "watch_episode.php?series_id=$seriesId&season=$seasonNumber&episode=" . $nextEpisode['episode_number'] : ''; ?>">
+                    <video id="video" preload="metadata" 
+                           poster="<?= htmlspecialchars($episodeData['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>">
+                        <source src="<?= htmlspecialchars($episodeData['video_url']); ?>" type="video/mp4">
+                        <?php if (!empty($episodeData['subtitle_url'])): ?>
+                            <track kind="subtitles" src="<?= htmlspecialchars($episodeData['subtitle_url']); ?>" srclang="en" label="English" default>
+                        <?php endif; ?>
+                    </video>
+                </div>
             </div>
             
             <!-- Episode Info Section -->
-            <div class="container" style="margin-top: 2rem;">
-                <div class="episode-details">
+            <div class="movie-info-section">
+                <div class="info-content">
                     <div class="breadcrumb">
-                        <a href="series_detail.php?id=<?php echo $seriesId; ?>"><?php echo htmlspecialchars($seriesData['title']); ?></a>
-                        <span> / </span>
-                        <span>Season <?php echo $seasonNumber; ?></span>
-                        <span> / </span>
-                        <span>Episode <?php echo $episodeNumber; ?></span>
+                        <a href="series_detail.php?id=<?= $seriesId; ?>"><?= htmlspecialchars($seriesData['title']); ?></a>
+                        <span class="dot">/</span>
+                        <span>Season <?= $seasonNumber; ?></span>
+                        <span class="dot">/</span>
+                        <span>Episode <?= $episodeNumber; ?></span>
                     </div>
                     
-                    <h1 class="episode-title">
-                        <?php echo $episodeNumber; ?>. <?php echo htmlspecialchars($episodeData['title']); ?>
+                    <h1 class="movie-title">
+                        <?= $episodeNumber; ?>. <?= htmlspecialchars($episodeData['title']); ?>
                     </h1>
                     
-                    <div class="episode-meta">
-                        <span>Season <?php echo $seasonNumber; ?>, Episode <?php echo $episodeNumber; ?></span>
+                    <div class="movie-meta">
+                        <span class="rating">⭐ <?= number_format($seriesData['rating'], 1); ?></span>
+                        <span class="dot">•</span>
+                        <span>S<?= $seasonNumber; ?> E<?= $episodeNumber; ?></span>
                         <?php if (!empty($episodeData['duration'])): ?>
-                            <span><?php echo $episodeData['duration']; ?> min</span>
+                            <span class="dot">•</span>
+                            <span><?= $episodeData['duration']; ?> min</span>
                         <?php endif; ?>
                     </div>
                     
-                    <div class="episode-description">
-                        <p><?php echo nl2br(htmlspecialchars($episodeData['description'] ?? 'No description available.')); ?></p>
+                    <div class="movie-description">
+                        <p><?= nl2br(htmlspecialchars($episodeData['description'] ?? 'No description available.')); ?></p>
                     </div>
                     
                     <!-- Episode Navigation -->
-                    <div class="episode-navigation">
+                    <div class="alert-actions" style="justify-content: flex-start; margin-top: 2rem;">
                         <?php if ($prevEpisode): ?>
-                            <a href="watch_episode.php?series_id=<?php echo $seriesId; ?>&season=<?php echo $seasonNumber; ?>&episode=<?php echo $prevEpisode['episode_number']; ?>" 
+                            <a href="watch_episode.php?series_id=<?= $seriesId; ?>&season=<?= $seasonNumber; ?>&episode=<?= $prevEpisode['episode_number']; ?>" 
                                class="btn btn-secondary">
-                                ← Previous Episode
+                                ← Previous
                             </a>
                         <?php endif; ?>
                         
-                        <a href="series_detail.php?id=<?php echo $seriesId; ?>" class="btn btn-secondary">
+                        <a href="series_detail.php?id=<?= $seriesId; ?>" class="btn btn-secondary">
                             All Episodes
                         </a>
                         
                         <?php if ($nextEpisode): ?>
-                            <a href="watch_episode.php?series_id=<?php echo $seriesId; ?>&season=<?php echo $seasonNumber; ?>&episode=<?php echo $nextEpisode['episode_number']; ?>" 
+                            <a href="watch_episode.php?series_id=<?= $seriesId; ?>&season=<?= $seasonNumber; ?>&episode=<?= $nextEpisode['episode_number']; ?>" 
                                class="btn btn-primary">
                                 Next Episode →
                             </a>
@@ -164,31 +155,23 @@ foreach ($allEpisodes as $index => $ep) {
             </div>
         <?php else: ?>
             <!-- Access Denied Section -->
-            <div class="container" style="margin-top: 2rem;">
-                <div class="access-denied">
-                    <img src="<?php echo htmlspecialchars($episodeData['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" 
-                         alt="<?php echo htmlspecialchars($seriesData['title']); ?>" 
-                         class="denied-poster">
-                    
-                    <div class="denied-content">
-                        <h1><?php echo htmlspecialchars($seriesData['title']); ?></h1>
-                        <h2>Season <?php echo $seasonNumber; ?>, Episode <?php echo $episodeNumber; ?>: <?php echo htmlspecialchars($episodeData['title']); ?></h2>
-                        
-                        <div class="alert alert-warning">
-                            <h3>⚠️ <?php echo $message; ?></h3>
-                        </div>
-                        
-                        <div class="denied-actions">
+            <div class="watch-alert-container">
+                <div class="watch-alert">
+                    <img src="<?= htmlspecialchars($episodeData['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" class="alert-bg">
+                    <div class="alert-content">
+                        <h2><?= htmlspecialchars($message); ?></h2>
+                        <p>Subscribe to Vubo to catch the latest episodes of <?= htmlspecialchars($seriesData['title']); ?>.</p>
+                        <div class="alert-actions">
                             <?php if ($user->isLoggedIn()): ?>
-                                <a href="<?php echo SITE_URL; ?>/subscription.php" class="btn btn-primary btn-lg">
+                                <a href="<?= SITE_URL; ?>/subscription.php" class="btn btn-primary">
                                     Subscribe Now
                                 </a>
                             <?php else: ?>
-                                <a href="<?php echo SITE_URL; ?>/login.php?redirect=<?php echo urlencode($_SERVER['REQUEST_URI']); ?>" class="btn btn-primary btn-lg">
+                                <a href="<?= SITE_URL; ?>/login.php?redirect=<?= urlencode($_SERVER['REQUEST_URI']); ?>" class="btn btn-primary">
                                     Sign In to Watch
                                 </a>
                             <?php endif; ?>
-                            <a href="series_detail.php?id=<?php echo $seriesId; ?>" class="btn btn-secondary btn-lg">
+                            <a href="series_detail.php?id=<?= $seriesId; ?>" class="btn btn-secondary">
                                 Back to Series
                             </a>
                         </div>
@@ -199,26 +182,28 @@ foreach ($allEpisodes as $index => $ep) {
         
         <!-- Other Episodes in Season -->
         <?php if (!empty($allEpisodes) && count($allEpisodes) > 1): ?>
-        <div class="container" style="margin-top: 3rem; margin-bottom: 3rem;">
-            <h3>More Episodes from Season <?php echo $seasonNumber; ?></h3>
-            <div class="episodes-grid" style="margin-top: 1rem;">
+        <div class="related-section">
+            <h2 class="section-title">More Episodes from Season <?= $seasonNumber; ?></h2>
+            <div class="movie-grid">
                 <?php foreach ($allEpisodes as $ep): ?>
                     <?php if ($ep['episode_number'] != $episodeNumber): ?>
-                        <a href="watch_episode.php?series_id=<?php echo $seriesId; ?>&season=<?php echo $seasonNumber; ?>&episode=<?php echo $ep['episode_number']; ?>" 
-                           class="episode-card">
-                            <div class="episode-thumbnail">
-                                <img src="<?php echo htmlspecialchars($ep['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" 
-                                     alt="Episode <?php echo $ep['episode_number']; ?>"
+                        <a href="watch_episode.php?series_id=<?= $seriesId; ?>&season=<?= $seasonNumber; ?>&episode=<?= $ep['episode_number']; ?>" 
+                           class="movie-card">
+                            <div class="card-image">
+                                <img src="<?= htmlspecialchars($ep['thumbnail'] ?? $seriesData['thumbnail'] ?? 'assets/img/placeholder.jpg'); ?>" 
+                                     alt="Episode <?= $ep['episode_number']; ?>"
                                      onerror="this.src='assets/img/placeholder.jpg'">
-                                <div class="play-overlay">▶</div>
+                                <div class="card-overlay">
+                                    <div class="play-btn-circle">▶</div>
+                                </div>
                             </div>
-                            <div class="episode-info">
-                                <h4 class="episode-title">
-                                    <?php echo $ep['episode_number']; ?>. <?php echo htmlspecialchars($ep['title']); ?>
-                                </h4>
-                                <?php if (!empty($ep['duration'])): ?>
-                                    <span class="episode-duration"><?php echo $ep['duration']; ?> min</span>
-                                <?php endif; ?>
+                            <div class="card-body">
+                                <h4><?= $ep['episode_number']; ?>. <?= htmlspecialchars($ep['title']); ?></h4>
+                                <div class="card-meta">
+                                    <?php if (!empty($ep['duration'])): ?>
+                                        <span><?= $ep['duration']; ?> min</span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                         </a>
                     <?php endif; ?>
@@ -230,6 +215,7 @@ foreach ($allEpisodes as $index => $ep) {
     
     <script src="assets/js/navbar.js"></script>
     <script src="assets/js/video-player.js"></script>
+    <script src="assets/js/watch_episode.js"></script>
     <script src="assets/js/main.js"></script>
     <?php include 'includes/footer.php'; ?>
 </body>

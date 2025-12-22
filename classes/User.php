@@ -232,7 +232,26 @@ class User {
      * Check if user is admin
      */
     public function isAdmin() {
-        return isset($_SESSION['is_admin']) && $_SESSION['is_admin'] == 1;
+        // First check session
+        if (isset($_SESSION['is_admin'])) {
+            if ($_SESSION['is_admin'] == 1 || $_SESSION['is_admin'] === true || $_SESSION['is_admin'] === '1') {
+                return true;
+            }
+        }
+        
+        // If not in session or session says no, check database
+        $userId = $this->getCurrentUserId();
+        if (!$userId) return false;
+        
+        $sql = "SELECT is_admin FROM users WHERE id = ?";
+        $user = $this->db->single($sql, [$userId]);
+        
+        if ($user && ($user['is_admin'] == 1 || $user['is_admin'] === '1' || $user['is_admin'] === true)) {
+            $_SESSION['is_admin'] = 1; // Sync session
+            return true;
+        }
+        
+        return false;
     }
     
     /**
